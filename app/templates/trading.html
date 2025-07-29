@@ -1,0 +1,956 @@
+{% extends "base.html" %}
+
+{% block title %}Live Trading{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Live Trading</h1>
+        <p class="text-muted">Real-time trading and automated strategies</p>
+    </div>
+</div>
+
+<!-- Trading Status -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6>Market Status</h6>
+                <h4 id="marketStatus">CLOSED</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6>Active Orders</h6>
+                <h4 id="activeOrders">0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h6>Today's P&L</h6>
+                <h4 id="todayPL">₹0</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6>Available Balance</h6>
+                <h4 id="availableBalance">₹0</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trading Tabs -->
+<div class="row mt-4">
+    <div class="col-12">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#manualTrading">
+                    <i class="fas fa-hand-pointer"></i> Manual Trading
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#autoTrading">
+                    <i class="fas fa-robot"></i> Auto Trading
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#orders">
+                    <i class="fas fa-list"></i> Orders
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#positions">
+                    <i class="fas fa-briefcase"></i> Positions
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#alerts">
+                    <i class="fas fa-bell"></i> Alerts
+                </a>
+            </li>
+        </ul>
+        
+        <div class="tab-content mt-3">
+            <!-- Manual Trading Tab -->
+            <div class="tab-pane fade show active" id="manualTrading">
+                <div class="row">
+                    <div class="col-md-8">
+                        <!-- Order Form -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Place Order</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="orderForm">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label>Stock Symbol</label>
+                                                <input type="text" class="form-control" id="orderSymbol" placeholder="e.g., TCS" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label>Order Type</label>
+                                                <div class="btn-group w-100" role="group">
+                                                    <input type="radio" class="btn-check" name="orderSide" id="buyOrder" value="BUY" checked>
+                                                    <label class="btn btn-outline-success" for="buyOrder">BUY</label>
+                                                    
+                                                    <input type="radio" class="btn-check" name="orderSide" id="sellOrder" value="SELL">
+                                                    <label class="btn btn-outline-danger" for="sellOrder">SELL</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Quantity</label>
+                                                <input type="number" class="form-control" id="orderQuantity" min="1" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Order Type</label>
+                                                <select class="form-select" id="orderType">
+                                                    <option value="MARKET">Market</option>
+                                                    <option value="LIMIT">Limit</option>
+                                                    <option value="SL">Stop Loss</option>
+                                                    <option value="SL-M">Stop Loss Market</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Product Type</label>
+                                                <select class="form-select" id="productType">
+                                                    <option value="CNC">CNC (Delivery)</option>
+                                                    <option value="MIS">MIS (Intraday)</option>
+                                                    <option value="BO">Bracket Order</option>
+                                                    <option value="CO">Cover Order</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row" id="priceFields" style="display: none;">
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Limit Price</label>
+                                                <input type="number" class="form-control" id="limitPrice" step="0.05">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Trigger Price</label>
+                                                <input type="number" class="form-control" id="triggerPrice" step="0.05">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Disclosed Qty</label>
+                                                <input type="number" class="form-control" id="disclosedQty" min="0">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label>Validity</label>
+                                                <select class="form-select" id="orderValidity">
+                                                    <option value="DAY">Day</option>
+                                                    <option value="IOC">IOC (Immediate or Cancel)</option>
+                                                    <option value="GTT">GTT (Good Till Triggered)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label>Target/Stoploss</label>
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control" id="targetPrice" placeholder="Target" step="0.05">
+                                                    <input type="number" class="form-control" id="stoplossPrice" placeholder="Stoploss" step="0.05">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <div class="alert alert-info mb-3">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <strong>Estimated Order Value:</strong> ₹<span id="orderValue">0</span>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <strong>Required Margin:</strong> ₹<span id="requiredMargin">0</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fas fa-paper-plane"></i> Place Order
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <!-- Quick Market View -->
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h6 class="mb-0">Market Depth</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="marketDepth">
+                                    <p class="text-center text-muted">Select a stock to view market depth</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Recent Trades -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Recent Trades</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="recentTrades">
+                                    <p class="text-center text-muted">No recent trades</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Auto Trading Tab -->
+            <div class="tab-pane fade" id="autoTrading">
+                <div class="row">
+                    <div class="col-md-8">
+                        <!-- Strategy Selection -->
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h5 class="mb-0">Trading Strategies</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card h-100">
+                                            <div class="card-body">
+                                                <h6>Momentum Trading</h6>
+                                                <p class="small">Trade stocks showing strong momentum based on technical indicators</p>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="momentumStrategy">
+                                                    <label class="form-check-label">Enable</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card h-100">
+                                            <div class="card-body">
+                                                <h6>Mean Reversion</h6>
+                                                <p class="small">Trade oversold/overbought stocks expecting price reversion</p>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="meanReversionStrategy">
+                                                    <label class="form-check-label">Enable</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card h-100">
+                                            <div class="card-body">
+                                                <h6>Breakout Trading</h6>
+                                                <p class="small">Trade stocks breaking key support/resistance levels</p>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="breakoutStrategy">
+                                                    <label class="form-check-label">Enable</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card h-100">
+                                            <div class="card-body">
+                                                <h6>AI-Powered Trading</h6>
+                                                <p class="small">Use AI recommendations for automated trading decisions</p>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="aiStrategy">
+                                                    <label class="form-check-label">Enable</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Strategy Configuration -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Strategy Configuration</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="strategyConfigForm">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label>Max Position Size</label>
+                                                <input type="number" class="form-control" id="maxPositionSize" value="100000">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label>Max Open Positions</label>
+                                                <input type="number" class="form-control" id="maxOpenPositions" value="5">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Stop Loss %</label>
+                                                <input type="number" class="form-control" id="stopLossPercent" value="2" step="0.1">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Take Profit %</label>
+                                                <input type="number" class="form-control" id="takeProfitPercent" value="3" step="0.1">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label>Trailing Stop %</label>
+                                                <input type="number" class="form-control" id="trailingStopPercent" value="1" step="0.1">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Save Configuration</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <!-- Auto Trading Status -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-warning text-white">
+                                <h6 class="mb-0">Auto Trading Status</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="text-center mb-3">
+                                    <button class="btn btn-lg btn-success" id="startAutoTrading">
+                                        <i class="fas fa-play"></i> Start Auto Trading
+                                    </button>
+                                    <button class="btn btn-lg btn-danger" id="stopAutoTrading" style="display: none;">
+                                        <i class="fas fa-stop"></i> Stop Auto Trading
+                                    </button>
+                                </div>
+                                <div id="autoTradingStatus">
+                                    <p class="text-muted text-center">Auto trading is inactive</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Strategy Performance -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Strategy Performance</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="strategyPerformanceChart" height="200"></canvas>
+                                <table class="table table-sm mt-3">
+                                    <tr>
+                                        <td>Total Trades</td>
+                                        <td class="text-end" id="totalTrades">0</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Win Rate</td>
+                                        <td class="text-end" id="strategyWinRate">0%</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Total P&L</td>
+                                        <td class="text-end" id="strategyPL">₹0</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Orders Tab -->
+            <div class="tab-pane fade" id="orders">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col">
+                                <h5 class="mb-0">Order Book</h5>
+                            </div>
+                            <div class="col text-end">
+                                <button class="btn btn-sm btn-secondary" onclick="refreshOrders()">
+                                    <i class="fas fa-sync"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Symbol</th>
+                                        <th>Type</th>
+                                        <th>Qty</th>
+                                        <th>Price</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ordersTableBody">
+                                    <!-- Orders will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Positions Tab -->
+            <div class="tab-pane fade" id="positions">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Open Positions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Qty</th>
+                                        <th>Avg Price</th>
+                                        <th>LTP</th>
+                                        <th>P&L</th>
+                                        <th>P&L %</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="positionsTableBody">
+                                    <!-- Positions will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Alerts Tab -->
+            <div class="tab-pane fade" id="alerts">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Price Alerts</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Symbol</th>
+                                                <th>Condition</th>
+                                                <th>Target Price</th>
+                                                <th>Current Price</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="alertsTableBody">
+                                            <!-- Alerts will be populated here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Create Alert</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="createAlertForm">
+                                    <div class="mb-3">
+                                        <label>Stock Symbol</label>
+                                        <input type="text" class="form-control" id="alertSymbol" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>Condition</label>
+                                        <select class="form-select" id="alertCondition">
+                                            <option value="ABOVE">Price Above</option>
+                                            <option value="BELOW">Price Below</option>
+                                            <option value="CROSSES">Price Crosses</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>Target Price</label>
+                                        <input type="number" class="form-control" id="alertPrice" step="0.05" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fas fa-bell"></i> Create Alert
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let strategyChart = null;
+let isAutoTradingActive = false;
+
+// Initialize on page load
+$(document).ready(function() {
+    loadTradingStatus();
+    loadOrders();
+    loadPositions();
+    loadAlerts();
+    initializeStrategyChart();
+    
+    // Auto-refresh
+    setInterval(function() {
+        if ($('#orders').hasClass('active')) {
+            loadOrders();
+        }
+        if ($('#positions').hasClass('active')) {
+            loadPositions();
+        }
+    }, 5000);
+});
+
+// Order form handling
+$('#orderType').change(function() {
+    const orderType = $(this).val();
+    if (orderType === 'LIMIT' || orderType === 'SL') {
+        $('#priceFields').show();
+    } else {
+        $('#priceFields').hide();
+    }
+});
+
+$('#orderSymbol').on('blur', function() {
+    const symbol = $(this).val();
+    if (symbol) {
+        loadMarketDepth(symbol);
+        calculateOrderValue();
+    }
+});
+
+$('#orderQuantity, #limitPrice').on('input', function() {
+    calculateOrderValue();
+});
+
+function calculateOrderValue() {
+    const qty = parseInt($('#orderQuantity').val()) || 0;
+    const price = parseFloat($('#limitPrice').val()) || 0;
+    const orderValue = qty * price;
+    $('#orderValue').text(orderValue.toFixed(2));
+    
+    // Calculate margin based on product type
+    const productType = $('#productType').val();
+    let marginMultiplier = productType === 'CNC' ? 1 : 0.2;
+    $('#requiredMargin').text((orderValue * marginMultiplier).toFixed(2));
+}
+
+$('#orderForm').on('submit', function(e) {
+    e.preventDefault();
+    placeOrder();
+});
+
+function placeOrder() {
+    const orderData = {
+        symbol: $('#orderSymbol').val(),
+        side: $('input[name="orderSide"]:checked').val(),
+        quantity: parseInt($('#orderQuantity').val()),
+        order_type: $('#orderType').val(),
+        product_type: $('#productType').val(),
+        validity: $('#orderValidity').val(),
+        limit_price: parseFloat($('#limitPrice').val()) || null,
+        trigger_price: parseFloat($('#triggerPrice').val()) || null,
+        disclosed_qty: parseInt($('#disclosedQty').val()) || null,
+        target_price: parseFloat($('#targetPrice').val()) || null,
+        stoploss_price: parseFloat($('#stoplossPrice').val()) || null
+    };
+    
+    $.ajax({
+        url: '/api/v1/trading/place-order',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(orderData),
+        success: function(response) {
+            alert('Order placed successfully! Order ID: ' + response.order_id);
+            $('#orderForm')[0].reset();
+            loadOrders();
+        },
+        error: function(error) {
+            alert('Failed to place order: ' + error.responseJSON?.detail || 'Unknown error');
+        }
+    });
+}
+
+function loadTradingStatus() {
+    $.ajax({
+        url: '/api/v1/trading/status',
+        method: 'GET',
+        success: function(data) {
+            $('#marketStatus').text(data.market_status);
+            $('#activeOrders').text(data.active_orders);
+            $('#todayPL').text('₹' + data.today_pl.toLocaleString());
+            $('#availableBalance').text('₹' + data.available_balance.toLocaleString());
+        }
+    });
+}
+
+function loadMarketDepth(symbol) {
+    $.ajax({
+        url: `/api/v1/trading/market-depth/${symbol}`,
+        method: 'GET',
+        success: function(data) {
+            let html = '<div class="row"><div class="col-6">';
+            html += '<h6 class="text-success">Buy</h6><table class="table table-sm">';
+            
+            data.buy_orders.forEach(order => {
+                html += `<tr>
+                    <td class="text-success">${order.price}</td>
+                    <td>${order.quantity}</td>
+                </tr>`;
+            });
+            
+            html += '</table></div><div class="col-6">';
+            html += '<h6 class="text-danger">Sell</h6><table class="table table-sm">';
+            
+            data.sell_orders.forEach(order => {
+                html += `<tr>
+                    <td class="text-danger">${order.price}</td>
+                    <td>${order.quantity}</td>
+                </tr>`;
+            });
+            
+            html += '</table></div></div>';
+            $('#marketDepth').html(html);
+        }
+    });
+}
+
+function loadOrders() {
+    $.ajax({
+        url: '/api/v1/trading/orders',
+        method: 'GET',
+        success: function(data) {
+            $('#ordersTableBody').empty();
+            data.orders.forEach(order => {
+                const statusClass = order.status === 'COMPLETED' ? 'text-success' : 
+                                  order.status === 'REJECTED' ? 'text-danger' : 'text-warning';
+                const row = `
+                    <tr>
+                        <td>${new Date(order.timestamp).toLocaleTimeString()}</td>
+                        <td><strong>${order.symbol}</strong></td>
+                        <td><span class="${order.side === 'BUY' ? 'text-success' : 'text-danger'}">${order.side}</span></td>
+                        <td>${order.quantity}</td>
+                        <td>₹${order.price.toFixed(2)}</td>
+                        <td><span class="${statusClass}">${order.status}</span></td>
+                        <td>
+                            ${order.status === 'PENDING' ? 
+                                `<button class="btn btn-sm btn-danger" onclick="cancelOrder('${order.order_id}')">
+                                    <i class="fas fa-times"></i>
+                                </button>` : ''}
+                        </td>
+                    </tr>
+                `;
+                $('#ordersTableBody').append(row);
+            });
+        }
+    });
+}
+
+function loadPositions() {
+    $.ajax({
+        url: '/api/v1/trading/positions',
+        method: 'GET',
+        success: function(data) {
+            $('#positionsTableBody').empty();
+            data.positions.forEach(position => {
+                const plClass = position.pnl >= 0 ? 'text-success' : 'text-danger';
+                const row = `
+                    <tr>
+                        <td><strong>${position.symbol}</strong></td>
+                        <td>${position.quantity}</td>
+                        <td>₹${position.avg_price.toFixed(2)}</td>
+                        <td>₹${position.ltp.toFixed(2)}</td>
+                        <td class="${plClass}">₹${position.pnl.toFixed(2)}</td>
+                        <td class="${plClass}">${position.pnl_percent.toFixed(2)}%</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning" onclick="squareOff('${position.symbol}')">
+                                Square Off
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                $('#positionsTableBody').append(row);
+            });
+        }
+    });
+}
+
+function loadAlerts() {
+    $.ajax({
+        url: '/api/v1/trading/alerts',
+        method: 'GET',
+        success: function(data) {
+            $('#alertsTableBody').empty();
+            data.alerts.forEach(alert => {
+                const statusClass = alert.triggered ? 'text-success' : 'text-warning';
+                const row = `
+                    <tr>
+                        <td><strong>${alert.symbol}</strong></td>
+                        <td>${alert.condition}</td>
+                        <td>₹${alert.target_price.toFixed(2)}</td>
+                        <td>₹${alert.current_price.toFixed(2)}</td>
+                        <td><span class="${statusClass}">${alert.triggered ? 'TRIGGERED' : 'ACTIVE'}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="deleteAlert('${alert.alert_id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                $('#alertsTableBody').append(row);
+            });
+        }
+    });
+}
+
+function cancelOrder(orderId) {
+    if (confirm('Cancel this order?')) {
+        $.ajax({
+            url: `/api/v1/trading/orders/${orderId}`,
+            method: 'DELETE',
+            success: function() {
+                loadOrders();
+            }
+        });
+    }
+}
+
+function squareOff(symbol) {
+    if (confirm(`Square off position for ${symbol}?`)) {
+        $.ajax({
+            url: `/api/v1/trading/square-off/${symbol}`,
+            method: 'POST',
+            success: function() {
+                loadPositions();
+            }
+        });
+    }
+}
+
+// Auto Trading
+$('#startAutoTrading').click(function() {
+    if (confirm('Start auto trading? Make sure you have configured your strategies.')) {
+        startAutoTrading();
+    }
+});
+
+$('#stopAutoTrading').click(function() {
+    if (confirm('Stop auto trading?')) {
+        stopAutoTrading();
+    }
+});
+
+function startAutoTrading() {
+    const enabledStrategies = [];
+    if ($('#momentumStrategy').is(':checked')) enabledStrategies.push('momentum');
+    if ($('#meanReversionStrategy').is(':checked')) enabledStrategies.push('mean_reversion');
+    if ($('#breakoutStrategy').is(':checked')) enabledStrategies.push('breakout');
+    if ($('#aiStrategy').is(':checked')) enabledStrategies.push('ai_powered');
+    
+    $.ajax({
+        url: '/api/v1/auto-trading/start',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ strategies: enabledStrategies }),
+        success: function() {
+            isAutoTradingActive = true;
+            $('#startAutoTrading').hide();
+            $('#stopAutoTrading').show();
+            $('#autoTradingStatus').html('<p class="text-success">Auto trading is active</p>');
+            updateAutoTradingStatus();
+        }
+    });
+}
+
+function stopAutoTrading() {
+    $.ajax({
+        url: '/api/v1/auto-trading/stop',
+        method: 'POST',
+        success: function() {
+            isAutoTradingActive = false;
+            $('#stopAutoTrading').hide();
+            $('#startAutoTrading').show();
+            $('#autoTradingStatus').html('<p class="text-muted">Auto trading is inactive</p>');
+        }
+    });
+}
+
+function updateAutoTradingStatus() {
+    if (isAutoTradingActive) {
+        $.ajax({
+            url: '/api/v1/auto-trading/status',
+            method: 'GET',
+            success: function(data) {
+                $('#totalTrades').text(data.total_trades);
+                $('#strategyWinRate').text(data.win_rate.toFixed(2) + '%');
+                $('#strategyPL').text('₹' + data.total_pl.toLocaleString());
+                
+                // Update chart
+                updateStrategyChart(data.performance_data);
+                
+                // Continue updating if still active
+                if (isAutoTradingActive) {
+                    setTimeout(updateAutoTradingStatus, 5000);
+                }
+            }
+        });
+    }
+}
+
+$('#strategyConfigForm').on('submit', function(e) {
+    e.preventDefault();
+    saveStrategyConfig();
+});
+
+function saveStrategyConfig() {
+    const config = {
+        max_position_size: parseInt($('#maxPositionSize').val()),
+        max_open_positions: parseInt($('#maxOpenPositions').val()),
+        stop_loss_percent: parseFloat($('#stopLossPercent').val()),
+        take_profit_percent: parseFloat($('#takeProfitPercent').val()),
+        trailing_stop_percent: parseFloat($('#trailingStopPercent').val())
+    };
+    
+    $.ajax({
+        url: '/api/v1/auto-trading/config',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(config),
+        success: function() {
+            alert('Strategy configuration saved!');
+        }
+    });
+}
+
+// Alerts
+$('#createAlertForm').on('submit', function(e) {
+    e.preventDefault();
+    createAlert();
+});
+
+function createAlert() {
+    const alertData = {
+        symbol: $('#alertSymbol').val(),
+        condition: $('#alertCondition').val(),
+        target_price: parseFloat($('#alertPrice').val())
+    };
+    
+    $.ajax({
+        url: '/api/v1/trading/alerts',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(alertData),
+        success: function() {
+            alert('Alert created successfully!');
+            $('#createAlertForm')[0].reset();
+            loadAlerts();
+        }
+    });
+}
+
+function deleteAlert(alertId) {
+    if (confirm('Delete this alert?')) {
+        $.ajax({
+            url: `/api/v1/trading/alerts/${alertId}`,
+            method: 'DELETE',
+            success: function() {
+                loadAlerts();
+            }
+        });
+    }
+}
+
+function initializeStrategyChart() {
+    const ctx = document.getElementById('strategyPerformanceChart').getContext('2d');
+    strategyChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'P&L',
+                data: [],
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function updateStrategyChart(data) {
+    if (strategyChart && data) {
+        strategyChart.data.labels = data.timestamps;
+        strategyChart.data.datasets[0].data = data.pnl_values;
+        strategyChart.update();
+    }
+}
+
+function refreshOrders() {
+    loadOrders();
+}
+</script>
+{% endblock %}

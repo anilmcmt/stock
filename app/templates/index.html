@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="jumbotron bg-primary text-white p-5 rounded">
+            <h1 class="display-4">Welcome to Indian Stocks Expert</h1>
+            <p class="lead">AI-powered stock analysis and trading platform for Indian markets</p>
+            <hr class="my-4">
+            <p>Get real-time market insights, AI recommendations, and automated trading capabilities</p>
+            <a class="btn btn-light btn-lg" href="/dashboard" role="button">
+                <i class="fas fa-rocket"></i> Get Started
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="fas fa-brain fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">AI Analysis</h5>
+                <p class="card-text">GPT-4 powered stock analysis with personalized recommendations</p>
+                <a href="/recommendations" class="btn btn-primary">Get Recommendations</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Technical Analysis</h5>
+                <p class="card-text">Advanced indicators, charts, and trading signals</p>
+                <a href="/technical" class="btn btn-success">Analyze Stocks</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="fas fa-bolt fa-3x text-warning mb-3"></i>
+                <h5 class="card-title">Live Trading</h5>
+                <p class="card-text">Real-time alerts and automated trading with Groww API</p>
+                <a href="/trading" class="btn btn-warning">Start Trading</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="fas fa-briefcase fa-3x text-info mb-3"></i>
+                <h5 class="card-title">Portfolio Tracker</h5>
+                <p class="card-text">Monitor your investments and track performance</p>
+                <a href="/portfolio" class="btn btn-info">View Portfolio</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <h2>Quick Stats</h2>
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h3 id="nifty-value">--</h3>
+                        <p>NIFTY 50</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h3 id="sensex-value">--</h3>
+                        <p>SENSEX</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <h3 id="active-trades">0</h3>
+                        <p>Active Trades</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h3 id="portfolio-value">₹0</h3>
+                        <p>Portfolio Value</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Load market data on page load
+$(document).ready(function() {
+    loadMarketData();
+});
+
+function loadMarketData() {
+    $.ajax({
+        url: '/api/v1/stocks/overview',
+        method: 'GET',
+        success: function(data) {
+            if (data.indices) {
+                $('#nifty-value').text('₹' + (data.indices.NIFTY50?.value || '--'));
+                $('#sensex-value').text('₹' + (data.indices.SENSEX?.value || '--'));
+            }
+        },
+        error: function(error) {
+            console.error('Failed to load market data:', error);
+        }
+    });
+}
+</script>
+{% endblock %}

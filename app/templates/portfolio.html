@@ -1,0 +1,786 @@
+{% extends "base.html" %}
+
+{% block title %}Portfolio Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Portfolio Management</h1>
+        <p class="text-muted">Track and manage your investment portfolio</p>
+    </div>
+</div>
+
+<!-- Portfolio Summary -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6>Total Investment</h6>
+                <h3 id="totalInvestment">₹0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6>Current Value</h6>
+                <h3 id="currentValue">₹0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6>Total Returns</h6>
+                <h3 id="totalReturns">₹0</h3>
+                <small id="returnsPercent">(0%)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h6>Today's Change</h6>
+                <h3 id="todayChange">₹0</h3>
+                <small id="todayChangePercent">(0%)</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Portfolio Tabs -->
+<div class="row mt-4">
+    <div class="col-12">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#holdings">
+                    <i class="fas fa-wallet"></i> Holdings
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#performance">
+                    <i class="fas fa-chart-line"></i> Performance
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#transactions">
+                    <i class="fas fa-history"></i> Transactions
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#watchlist">
+                    <i class="fas fa-star"></i> Watchlist
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#analysis">
+                    <i class="fas fa-analytics"></i> Analysis
+                </a>
+            </li>
+        </ul>
+        
+        <div class="tab-content mt-3">
+            <!-- Holdings Tab -->
+            <div class="tab-pane fade show active" id="holdings">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col">
+                                <h5 class="mb-0">Your Holdings</h5>
+                            </div>
+                            <div class="col text-end">
+                                <button class="btn btn-sm btn-primary" onclick="showAddHoldingModal()">
+                                    <i class="fas fa-plus"></i> Add Holding
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="holdingsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Company</th>
+                                        <th>Quantity</th>
+                                        <th>Avg. Cost</th>
+                                        <th>Current Price</th>
+                                        <th>Investment</th>
+                                        <th>Current Value</th>
+                                        <th>P&L</th>
+                                        <th>P&L %</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="holdingsBody">
+                                    <!-- Holdings will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Performance Tab -->
+            <div class="tab-pane fade" id="performance">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Portfolio Performance</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="performanceChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Asset Allocation</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="allocationPieChart" height="250"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h5 class="mb-0">Performance Metrics</h5>
+                            </div>
+                            <div class="card-body">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td>CAGR</td>
+                                        <td class="text-end" id="cagr">--</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Sharpe Ratio</td>
+                                        <td class="text-end" id="sharpeRatio">--</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Max Drawdown</td>
+                                        <td class="text-end" id="maxDrawdown">--</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Win Rate</td>
+                                        <td class="text-end" id="winRate">--</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Transactions Tab -->
+            <div class="tab-pane fade" id="transactions">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Transaction History</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <select class="form-select" id="transactionFilter">
+                                    <option value="all">All Transactions</option>
+                                    <option value="buy">Buy Orders</option>
+                                    <option value="sell">Sell Orders</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <input type="date" class="form-control" id="fromDate">
+                            </div>
+                            <div class="col-md-3">
+                                <input type="date" class="form-control" id="toDate">
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-primary w-100" onclick="filterTransactions()">
+                                    <i class="fas fa-filter"></i> Filter
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Symbol</th>
+                                        <th>Quantity</th>
+                                        <th>Price</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactionsBody">
+                                    <!-- Transactions will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Watchlist Tab -->
+            <div class="tab-pane fade" id="watchlist">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col">
+                                <h5 class="mb-0">Watchlist</h5>
+                            </div>
+                            <div class="col text-end">
+                                <button class="btn btn-sm btn-primary" onclick="showAddWatchlistModal()">
+                                    <i class="fas fa-plus"></i> Add Stock
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Company</th>
+                                        <th>Price</th>
+                                        <th>Change</th>
+                                        <th>Volume</th>
+                                        <th>52W High</th>
+                                        <th>52W Low</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="watchlistBody">
+                                    <!-- Watchlist will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Analysis Tab -->
+            <div class="tab-pane fade" id="analysis">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Sector Allocation</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="sectorChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header bg-warning text-white">
+                                <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Risk Analysis</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label>Portfolio Beta</label>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-warning" id="betaBar" style="width: 50%">1.0</div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label>Concentration Risk</label>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-danger" id="concentrationBar" style="width: 30%">Low</div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label>Volatility</label>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-info" id="volatilityBar" style="width: 40%">Medium</div>
+                                    </div>
+                                </div>
+                                
+                                <h6 class="mt-4">Top Holdings Risk</h6>
+                                <div id="topHoldingsRisk">
+                                    <!-- Risk analysis will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0"><i class="fas fa-lightbulb"></i> AI Recommendations</h5>
+                            </div>
+                            <div class="card-body" id="portfolioRecommendations">
+                                <div class="text-center p-4">
+                                    <button class="btn btn-success" onclick="getPortfolioRecommendations()">
+                                        <i class="fas fa-robot"></i> Get AI Recommendations
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Holding Modal -->
+<div class="modal fade" id="addHoldingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Holding</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addHoldingForm">
+                    <div class="mb-3">
+                        <label>Stock Symbol</label>
+                        <input type="text" class="form-control" id="holdingSymbol" placeholder="e.g., TCS" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Quantity</label>
+                        <input type="number" class="form-control" id="holdingQuantity" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Purchase Price</label>
+                        <input type="number" class="form-control" id="holdingPrice" step="0.05" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Purchase Date</label>
+                        <input type="date" class="form-control" id="holdingDate" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="addHolding()">Add Holding</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Watchlist Modal -->
+<div class="modal fade" id="addWatchlistModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add to Watchlist</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addWatchlistForm">
+                    <div class="mb-3">
+                        <label>Stock Symbol</label>
+                        <input type="text" class="form-control" id="watchlistSymbol" placeholder="e.g., RELIANCE" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Notes (Optional)</label>
+                        <textarea class="form-control" id="watchlistNotes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="addToWatchlist()">Add to Watchlist</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let performanceChart = null;
+let allocationChart = null;
+let sectorChart = null;
+
+// Load portfolio data on page load
+$(document).ready(function() {
+    loadPortfolioSummary();
+    loadHoldings();
+    loadTransactions();
+    loadWatchlist();
+    loadPerformanceChart();
+    loadAllocationChart();
+});
+
+function loadPortfolioSummary() {
+    $.ajax({
+        url: '/api/v1/portfolio/summary',
+        method: 'GET',
+        success: function(data) {
+            $('#totalInvestment').text('₹' + data.total_investment.toLocaleString());
+            $('#currentValue').text('₹' + data.current_value.toLocaleString());
+            $('#totalReturns').text('₹' + data.total_returns.toLocaleString());
+            $('#returnsPercent').text(`(${data.returns_percent.toFixed(2)}%)`);
+            
+            const todayClass = data.today_change >= 0 ? 'bg-success' : 'bg-danger';
+            $('#todayChange').parent().parent().removeClass('bg-warning').addClass(todayClass);
+            $('#todayChange').text('₹' + Math.abs(data.today_change).toLocaleString());
+            $('#todayChangePercent').text(`(${data.today_change_percent.toFixed(2)}%)`);
+        }
+    });
+}
+
+function loadHoldings() {
+    $.ajax({
+        url: '/api/v1/portfolio/holdings',
+        method: 'GET',
+        success: function(data) {
+            $('#holdingsBody').empty();
+            data.holdings.forEach(holding => {
+                const plClass = holding.profit_loss >= 0 ? 'text-success' : 'text-danger';
+                const row = `
+                    <tr>
+                        <td><strong>${holding.symbol}</strong></td>
+                        <td>${holding.company_name}</td>
+                        <td>${holding.quantity}</td>
+                        <td>₹${holding.avg_cost.toFixed(2)}</td>
+                        <td>₹${holding.current_price.toFixed(2)}</td>
+                        <td>₹${holding.investment.toLocaleString()}</td>
+                        <td>₹${holding.current_value.toLocaleString()}</td>
+                        <td class="${plClass}">₹${holding.profit_loss.toLocaleString()}</td>
+                        <td class="${plClass}">${holding.profit_loss_percent.toFixed(2)}%</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="analyzeStock('${holding.symbol}')">
+                                <i class="fas fa-chart-bar"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="sellHolding('${holding.symbol}')">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                $('#holdingsBody').append(row);
+            });
+        }
+    });
+}
+
+function loadTransactions() {
+    $.ajax({
+        url: '/api/v1/portfolio/transactions',
+        method: 'GET',
+        success: function(data) {
+            $('#transactionsBody').empty();
+            data.transactions.forEach(tx => {
+                const typeClass = tx.type === 'BUY' ? 'text-success' : 'text-danger';
+                const statusClass = tx.status === 'COMPLETED' ? 'badge-success' : 'badge-warning';
+                const row = `
+                    <tr>
+                        <td>${new Date(tx.date).toLocaleDateString()}</td>
+                        <td class="${typeClass}">${tx.type}</td>
+                        <td><strong>${tx.symbol}</strong></td>
+                        <td>${tx.quantity}</td>
+                        <td>₹${tx.price.toFixed(2)}</td>
+                        <td>₹${tx.amount.toLocaleString()}</td>
+                        <td><span class="badge ${statusClass}">${tx.status}</span></td>
+                    </tr>
+                `;
+                $('#transactionsBody').append(row);
+            });
+        }
+    });
+}
+
+function loadWatchlist() {
+    $.ajax({
+        url: '/api/v1/portfolio/watchlist',
+        method: 'GET',
+        success: function(data) {
+            $('#watchlistBody').empty();
+            data.watchlist.forEach(stock => {
+                const changeClass = stock.change_percent >= 0 ? 'text-success' : 'text-danger';
+                const row = `
+                    <tr>
+                        <td><strong>${stock.symbol}</strong></td>
+                        <td>${stock.company_name}</td>
+                        <td>₹${stock.current_price.toFixed(2)}</td>
+                        <td class="${changeClass}">${stock.change_percent.toFixed(2)}%</td>
+                        <td>${stock.volume.toLocaleString()}</td>
+                        <td>₹${stock.year_high.toFixed(2)}</td>
+                        <td>₹${stock.year_low.toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="analyzeStock('${stock.symbol}')">
+                                <i class="fas fa-chart-bar"></i>
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="buyStock('${stock.symbol}')">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="removeFromWatchlist('${stock.symbol}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                $('#watchlistBody').append(row);
+            });
+        }
+    });
+}
+
+function loadPerformanceChart() {
+    $.ajax({
+        url: '/api/v1/portfolio/performance',
+        method: 'GET',
+        success: function(data) {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            
+            if (performanceChart) {
+                performanceChart.destroy();
+            }
+            
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.dates,
+                    datasets: [{
+                        label: 'Portfolio Value',
+                        data: data.values,
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                        tension: 0.1
+                    }, {
+                        label: 'Investment',
+                        data: data.investments,
+                        borderColor: 'rgb(255, 99, 132)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                        borderDash: [5, 5]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Update metrics
+            $('#cagr').text(data.metrics.cagr.toFixed(2) + '%');
+            $('#sharpeRatio').text(data.metrics.sharpe_ratio.toFixed(2));
+            $('#maxDrawdown').text(data.metrics.max_drawdown.toFixed(2) + '%');
+            $('#winRate').text(data.metrics.win_rate.toFixed(2) + '%');
+        }
+    });
+}
+
+function loadAllocationChart() {
+    $.ajax({
+        url: '/api/v1/portfolio/allocation',
+        method: 'GET',
+        success: function(data) {
+            const ctx = document.getElementById('allocationPieChart').getContext('2d');
+            
+            if (allocationChart) {
+                allocationChart.destroy();
+            }
+            
+            allocationChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: data.stocks.map(s => s.symbol),
+                    datasets: [{
+                        data: data.stocks.map(s => s.value),
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(153, 102, 255, 0.8)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Load sector chart
+            const sectorCtx = document.getElementById('sectorChart').getContext('2d');
+            
+            if (sectorChart) {
+                sectorChart.destroy();
+            }
+            
+            sectorChart = new Chart(sectorCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data.sectors),
+                    datasets: [{
+                        data: Object.values(data.sectors),
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(153, 102, 255, 0.8)',
+                            'rgba(255, 159, 64, 0.8)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+    });
+}
+
+function showAddHoldingModal() {
+    $('#addHoldingModal').modal('show');
+}
+
+function showAddWatchlistModal() {
+    $('#addWatchlistModal').modal('show');
+}
+
+function addHolding() {
+    const data = {
+        symbol: $('#holdingSymbol').val().toUpperCase(),
+        quantity: parseInt($('#holdingQuantity').val()),
+        purchase_price: parseFloat($('#holdingPrice').val()),
+        purchase_date: $('#holdingDate').val()
+    };
+    
+    $.ajax({
+        url: '/api/v1/portfolio/holdings',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function() {
+            $('#addHoldingModal').modal('hide');
+            loadHoldings();
+            loadPortfolioSummary();
+            alert('Holding added successfully!');
+        },
+        error: function(error) {
+            alert('Failed to add holding: ' + error.responseJSON?.detail || 'Unknown error');
+        }
+    });
+}
+
+function addToWatchlist() {
+    const data = {
+        symbol: $('#watchlistSymbol').val().toUpperCase(),
+        notes: $('#watchlistNotes').val()
+    };
+    
+    $.ajax({
+        url: '/api/v1/portfolio/watchlist',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function() {
+            $('#addWatchlistModal').modal('hide');
+            loadWatchlist();
+            alert('Added to watchlist!');
+        },
+        error: function(error) {
+            alert('Failed to add to watchlist: ' + error.responseJSON?.detail || 'Unknown error');
+        }
+    });
+}
+
+function getPortfolioRecommendations() {
+    $('#portfolioRecommendations').html('<div class="text-center p-4"><div class="spinner-border" role="status"></div></div>');
+    
+    $.ajax({
+        url: '/api/v1/portfolio/ai-recommendations',
+        method: 'GET',
+        success: function(data) {
+            let html = '<div class="row">';
+            
+            // Overall recommendation
+            html += `
+                <div class="col-12 mb-3">
+                    <div class="alert alert-info">
+                        <h6>Overall Portfolio Health</h6>
+                        <p class="mb-0">${data.overall_assessment}</p>
+                    </div>
+                </div>
+            `;
+            
+            // Recommendations
+            data.recommendations.forEach(rec => {
+                const actionClass = rec.action === 'BUY' ? 'success' : rec.action === 'SELL' ? 'danger' : 'warning';
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-${actionClass}">
+                            <div class="card-body">
+                                <h6>${rec.symbol} - ${rec.action}</h6>
+                                <p class="mb-0"><small>${rec.reason}</small></p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            $('#portfolioRecommendations').html(html);
+        },
+        error: function() {
+            $('#portfolioRecommendations').html('<p class="text-danger">Failed to load recommendations</p>');
+        }
+    });
+}
+
+function analyzeStock(symbol) {
+    window.location.href = `/stocks?symbol=${symbol}`;
+}
+
+function buyStock(symbol) {
+    window.location.href = `/stocks?symbol=${symbol}&action=buy`;
+}
+
+function sellHolding(symbol) {
+    if (confirm(`Are you sure you want to sell ${symbol}?`)) {
+        // Implement sell functionality
+        alert('Sell functionality to be implemented');
+    }
+}
+
+function removeFromWatchlist(symbol) {
+    if (confirm(`Remove ${symbol} from watchlist?`)) {
+        $.ajax({
+            url: `/api/v1/portfolio/watchlist/${symbol}`,
+            method: 'DELETE',
+            success: function() {
+                loadWatchlist();
+            }
+        });
+    }
+}
+
+function filterTransactions() {
+    const filter = $('#transactionFilter').val();
+    const fromDate = $('#fromDate').val();
+    const toDate = $('#toDate').val();
+    
+    // Implement transaction filtering
+    loadTransactions(); // For now, just reload
+}
+</script>
+{% endblock %}

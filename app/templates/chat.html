@@ -1,0 +1,505 @@
+{% extends "base.html" %}
+
+{% block title %}AI Assistant{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>AI Stock Market Assistant</h1>
+        <p class="text-muted">Ask me anything about Indian stocks and markets</p>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- Chat Interface -->
+    <div class="col-md-8">
+        <div class="card" style="height: 600px;">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-robot"></i> AI Assistant</h5>
+                    <div>
+                        <button class="btn btn-sm btn-light" onclick="clearChat()">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                        <button class="btn btn-sm btn-light" onclick="exportChat()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <!-- Chat Messages -->
+                <div id="chatMessages" class="p-3" style="height: 480px; overflow-y: auto;">
+                    <!-- Welcome Message -->
+                    <div class="message ai-message mb-3">
+                        <div class="d-flex align-items-start">
+                            <div class="avatar bg-primary text-white rounded-circle p-2 me-2">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="message-content">
+                                <div class="bg-light rounded p-3">
+                                    <p class="mb-0">Hello! I'm your AI stock market assistant. I can help you with:</p>
+                                    <ul class="mb-0 mt-2">
+                                        <li>Stock analysis and recommendations</li>
+                                        <li>Market trends and insights</li>
+                                        <li>Portfolio advice</li>
+                                        <li>Technical analysis</li>
+                                        <li>News and sentiment analysis</li>
+                                    </ul>
+                                    <p class="mb-0 mt-2">How can I assist you today?</p>
+                                </div>
+                                <small class="text-muted">Just now</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chat Input -->
+                <div class="card-footer">
+                    <form id="chatForm">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="chatInput" placeholder="Ask me anything about stocks..." autocomplete="off">
+                            <button class="btn btn-primary" type="submit" id="sendButton">
+                                <i class="fas fa-paper-plane"></i> Send
+                            </button>
+                        </div>
+                    </form>
+                    <div class="mt-2">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> You can ask about specific stocks, market trends, or request analysis
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-md-4">
+        <!-- Quick Actions -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="askQuestion('What are today\'s top performing stocks?')">
+                    <i class="fas fa-chart-line"></i> Top Performers
+                </button>
+                <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="askQuestion('Give me market analysis for today')">
+                    <i class="fas fa-analytics"></i> Market Analysis
+                </button>
+                <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="askQuestion('What stocks should I buy today?')">
+                    <i class="fas fa-shopping-cart"></i> Buy Recommendations
+                </button>
+                <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="askQuestion('Analyze my portfolio')">
+                    <i class="fas fa-briefcase"></i> Portfolio Analysis
+                </button>
+                <button class="btn btn-sm btn-outline-primary w-100" onclick="askQuestion('What\'s the market sentiment?')">
+                    <i class="fas fa-smile"></i> Market Sentiment
+                </button>
+            </div>
+        </div>
+        
+        <!-- Conversation History -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">Recent Conversations</h6>
+            </div>
+            <div class="card-body" style="max-height: 200px; overflow-y: auto;">
+                <div id="conversationHistory">
+                    <!-- History will be loaded here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Capabilities -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">AI Capabilities</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <i class="fas fa-check-circle text-success"></i> Real-time stock data
+                </div>
+                <div class="mb-2">
+                    <i class="fas fa-check-circle text-success"></i> Technical analysis
+                </div>
+                <div class="mb-2">
+                    <i class="fas fa-check-circle text-success"></i> News sentiment analysis
+                </div>
+                <div class="mb-2">
+                    <i class="fas fa-check-circle text-success"></i> Personalized recommendations
+                </div>
+                <div class="mb-2">
+                    <i class="fas fa-check-circle text-success"></i> Risk assessment
+                </div>
+                <div>
+                    <i class="fas fa-check-circle text-success"></i> Multi-stock comparison
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p id="loadingText">AI is thinking...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.message {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.user-message .message-content {
+    text-align: right;
+}
+
+.user-message .bg-primary {
+    margin-left: auto;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#chatMessages::-webkit-scrollbar {
+    width: 8px;
+}
+
+#chatMessages::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+#chatMessages::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+#chatMessages::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+.typing-indicator {
+    display: inline-flex;
+    align-items: center;
+}
+
+.typing-indicator span {
+    height: 8px;
+    width: 8px;
+    background-color: #999;
+    border-radius: 50%;
+    display: inline-block;
+    margin: 0 2px;
+    animation: typing 1.4s infinite;
+}
+
+.typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing {
+    0%, 60%, 100% {
+        transform: translateY(0);
+    }
+    30% {
+        transform: translateY(-10px);
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let conversationId = null;
+
+// Initialize
+$(document).ready(function() {
+    loadConversationHistory();
+    $('#chatInput').focus();
+});
+
+// Chat form submission
+$('#chatForm').on('submit', function(e) {
+    e.preventDefault();
+    const message = $('#chatInput').val().trim();
+    if (message) {
+        sendMessage(message);
+    }
+});
+
+function sendMessage(message) {
+    // Add user message to chat
+    addMessage(message, 'user');
+    
+    // Clear input
+    $('#chatInput').val('').focus();
+    
+    // Show typing indicator
+    showTypingIndicator();
+    
+    // Send to API
+    $.ajax({
+        url: '/api/v1/chat/message',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            message: message,
+            conversation_id: conversationId
+        }),
+        success: function(response) {
+            hideTypingIndicator();
+            
+            // Set conversation ID if new
+            if (!conversationId) {
+                conversationId = response.conversation_id;
+            }
+            
+            // Add AI response
+            addMessage(response.response, 'ai', response.data);
+            
+            // Update history
+            loadConversationHistory();
+        },
+        error: function(error) {
+            hideTypingIndicator();
+            addMessage('Sorry, I encountered an error. Please try again.', 'ai');
+        }
+    });
+}
+
+function addMessage(message, sender, data = null) {
+    const isUser = sender === 'user';
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    
+    let messageHtml = `
+        <div class="message ${isUser ? 'user-message' : 'ai-message'} mb-3">
+            <div class="d-flex align-items-start ${isUser ? 'flex-row-reverse' : ''}">
+                <div class="avatar ${isUser ? 'bg-success' : 'bg-primary'} text-white rounded-circle p-2 ${isUser ? 'ms-2' : 'me-2'}">
+                    <i class="fas fa-${isUser ? 'user' : 'robot'}"></i>
+                </div>
+                <div class="message-content" style="${isUser ? 'max-width: 70%;' : 'max-width: 80%;'}">
+                    <div class="${isUser ? 'bg-primary text-white' : 'bg-light'} rounded p-3">
+                        ${formatMessage(message, data)}
+                    </div>
+                    <small class="text-muted">${time}</small>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    $('#chatMessages').append(messageHtml);
+    scrollToBottom();
+}
+
+function formatMessage(message, data) {
+    // Convert markdown-style formatting
+    message = message.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    message = message.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    message = message.replace(/\n/g, '<br>');
+    
+    // Add data visualizations if present
+    if (data) {
+        if (data.stocks) {
+            message += '<div class="mt-3">';
+            data.stocks.forEach(stock => {
+                const changeClass = stock.change > 0 ? 'text-success' : 'text-danger';
+                message += `
+                    <div class="card mb-2">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>${stock.symbol}</strong>
+                                <span>₹${stock.price} <span class="${changeClass}">(${stock.change}%)</span></span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            message += '</div>';
+        }
+        
+        if (data.chart) {
+            message += `<div class="mt-3"><canvas id="chart-${Date.now()}" height="200"></canvas></div>`;
+            // Initialize chart after message is added
+            setTimeout(() => createChart(data.chart), 100);
+        }
+        
+        if (data.actions) {
+            message += '<div class="mt-3">';
+            data.actions.forEach(action => {
+                message += `
+                    <button class="btn btn-sm btn-outline-primary me-2 mb-2" onclick="${action.onclick}">
+                        ${action.label}
+                    </button>
+                `;
+            });
+            message += '</div>';
+        }
+    }
+    
+    return message;
+}
+
+function showTypingIndicator() {
+    const typingHtml = `
+        <div id="typingIndicator" class="message ai-message mb-3">
+            <div class="d-flex align-items-start">
+                <div class="avatar bg-primary text-white rounded-circle p-2 me-2">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="bg-light rounded p-3">
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    $('#chatMessages').append(typingHtml);
+    scrollToBottom();
+}
+
+function hideTypingIndicator() {
+    $('#typingIndicator').remove();
+}
+
+function scrollToBottom() {
+    const chatMessages = document.getElementById('chatMessages');
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function askQuestion(question) {
+    $('#chatInput').val(question);
+    sendMessage(question);
+}
+
+function clearChat() {
+    if (confirm('Clear chat history?')) {
+        $('#chatMessages').html(`
+            <div class="message ai-message mb-3">
+                <div class="d-flex align-items-start">
+                    <div class="avatar bg-primary text-white rounded-circle p-2 me-2">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="bg-light rounded p-3">
+                            <p class="mb-0">Chat cleared. How can I help you?</p>
+                        </div>
+                        <small class="text-muted">Just now</small>
+                    </div>
+                </div>
+            </div>
+        `);
+        conversationId = null;
+    }
+}
+
+function exportChat() {
+    // Get all messages
+    const messages = [];
+    $('#chatMessages .message').each(function() {
+        const isUser = $(this).hasClass('user-message');
+        const text = $(this).find('.message-content div').text().trim();
+        messages.push(`${isUser ? 'You' : 'AI'}: ${text}`);
+    });
+    
+    // Create blob and download
+    const content = messages.join('\n\n');
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chat-export-${new Date().toISOString().split('T')[0]}.txt`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+function loadConversationHistory() {
+    $.ajax({
+        url: '/api/v1/chat/history',
+        method: 'GET',
+        success: function(data) {
+            $('#conversationHistory').empty();
+            
+            if (data.conversations.length === 0) {
+                $('#conversationHistory').html('<p class="text-muted text-center">No conversations yet</p>');
+            } else {
+                data.conversations.forEach(conv => {
+                    const historyItem = `
+                        <div class="border-bottom pb-2 mb-2" style="cursor: pointer;" onclick="loadConversation('${conv.id}')">
+                            <small class="text-muted">${new Date(conv.timestamp).toLocaleDateString()}</small>
+                            <p class="mb-0 text-truncate">${conv.first_message}</p>
+                        </div>
+                    `;
+                    $('#conversationHistory').append(historyItem);
+                });
+            }
+        }
+    });
+}
+
+function loadConversation(convId) {
+    $.ajax({
+        url: `/api/v1/chat/conversation/${convId}`,
+        method: 'GET',
+        success: function(data) {
+            $('#chatMessages').empty();
+            conversationId = convId;
+            
+            // Load all messages
+            data.messages.forEach(msg => {
+                addMessage(msg.content, msg.sender, msg.data);
+            });
+        }
+    });
+}
+
+function createChart(chartData) {
+    // This would create charts based on the data
+    // Implementation depends on the chart library used
+}
+
+// Example action functions
+function analyzeStock(symbol) {
+    window.location.href = `/stocks?symbol=${symbol}`;
+}
+
+function viewRecommendations() {
+    window.location.href = '/recommendations';
+}
+
+function viewPortfolio() {
+    window.location.href = '/portfolio';
+}
+</script>
+{% endblock %}

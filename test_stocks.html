@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Stock Page</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <h1>Stock Analysis Test</h1>
+    <input type="text" id="stockSymbol" placeholder="Enter symbol">
+    <button onclick="testAnalyze()">Analyze</button>
+    <div id="result"></div>
+    
+    <script>
+        $(document).ready(function() {
+            console.log('jQuery loaded:', typeof $ !== 'undefined');
+            console.log('Document ready');
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const symbol = urlParams.get('symbol');
+            console.log('Symbol from URL:', symbol);
+            
+            if (symbol) {
+                $('#stockSymbol').val(symbol);
+                $('#result').html('Symbol found in URL: ' + symbol);
+            }
+        });
+        
+        function testAnalyze() {
+            const symbol = $('#stockSymbol').val();
+            console.log('Analyzing:', symbol);
+            
+            $.ajax({
+                url: 'http://localhost:8000/api/v1/stocks/' + symbol,
+                method: 'GET',
+                success: function(data) {
+                    console.log('Success:', data);
+                    $('#result').html('<pre>' + JSON.stringify(data, null, 2) + '</pre>');
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error:', error);
+                    $('#result').html('Error: ' + error);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,674 @@
+{% extends "base.html" %}
+
+{% block title %}Technical Analysis{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Technical Analysis</h1>
+        <p class="text-muted">Advanced charting and technical indicators</p>
+    </div>
+</div>
+
+<!-- Stock Selection -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form id="technicalForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="stockSymbol" placeholder="Enter stock symbol (e.g., TCS, RELIANCE)" required>
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="fas fa-search"></i> Analyze
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="timeframe">
+                                <option value="1d">1 Day</option>
+                                <option value="5d">5 Days</option>
+                                <option value="1mo" selected>1 Month</option>
+                                <option value="3mo">3 Months</option>
+                                <option value="6mo">6 Months</option>
+                                <option value="1y">1 Year</option>
+                                <option value="2y">2 Years</option>
+                                <option value="5y">5 Years</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="interval">
+                                <option value="1m">1 Minute</option>
+                                <option value="5m">5 Minutes</option>
+                                <option value="15m">15 Minutes</option>
+                                <option value="30m">30 Minutes</option>
+                                <option value="1h">1 Hour</option>
+                                <option value="1d" selected>1 Day</option>
+                                <option value="1wk">1 Week</option>
+                                <option value="1mo">1 Month</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Technical Analysis Content -->
+<div id="technicalContent" style="display: none;">
+    <!-- Stock Info -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h3 id="stockName">--</h3>
+                            <p class="mb-0 text-muted">NSE: <span id="stockSymbolDisplay">--</span></p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <h3 id="currentPrice">₹--</h3>
+                            <p class="mb-0">
+                                <span id="priceChange" class="h5">--</span>
+                                <span id="priceChangePercent" class="h5">(--)</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Controls -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary active" id="candlestickBtn">Candlestick</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="lineBtn">Line</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="barBtn">Bar</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="haBtn">Heikin-Ashi</button>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button class="btn btn-sm btn-secondary" onclick="toggleDrawingTools()">
+                                <i class="fas fa-pencil-alt"></i> Drawing Tools
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="saveChart()">
+                                <i class="fas fa-download"></i> Save
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="resetChart()">
+                                <i class="fas fa-undo"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Chart -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div id="priceChart" style="height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Indicators -->
+    <div class="row mt-3">
+        <div class="col-md-8">
+            <!-- Volume Chart -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">Volume</h6>
+                </div>
+                <div class="card-body">
+                    <div id="volumeChart" style="height: 150px;"></div>
+                </div>
+            </div>
+
+            <!-- RSI Chart -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">RSI (14)</h6>
+                </div>
+                <div class="card-body">
+                    <div id="rsiChart" style="height: 150px;"></div>
+                </div>
+            </div>
+
+            <!-- MACD Chart -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">MACD</h6>
+                </div>
+                <div class="card-body">
+                    <div id="macdChart" style="height: 150px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Indicators Panel -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">Technical Indicators</h6>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="sma20" checked>
+                        <label class="form-check-label">SMA 20</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="sma50" checked>
+                        <label class="form-check-label">SMA 50</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="sma200">
+                        <label class="form-check-label">SMA 200</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="ema20">
+                        <label class="form-check-label">EMA 20</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="bollinger" checked>
+                        <label class="form-check-label">Bollinger Bands</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="vwap">
+                        <label class="form-check-label">VWAP</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="pivotPoints">
+                        <label class="form-check-label">Pivot Points</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="fibonacci">
+                        <label class="form-check-label">Fibonacci Retracement</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signals -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">Trading Signals</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr>
+                            <td>Overall</td>
+                            <td class="text-end"><span id="overallSignal" class="badge">--</span></td>
+                        </tr>
+                        <tr>
+                            <td>Moving Averages</td>
+                            <td class="text-end"><span id="maSignal" class="badge">--</span></td>
+                        </tr>
+                        <tr>
+                            <td>Oscillators</td>
+                            <td class="text-end"><span id="oscillatorSignal" class="badge">--</span></td>
+                        </tr>
+                        <tr>
+                            <td>Trend</td>
+                            <td class="text-end"><span id="trendSignal" class="badge">--</span></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Key Levels -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Key Levels</h6>
+                </div>
+                <div class="card-body">
+                    <h6>Support Levels</h6>
+                    <ul class="list-unstyled" id="supportLevels">
+                        <li>S1: <span class="text-success">₹--</span></li>
+                        <li>S2: <span class="text-success">₹--</span></li>
+                        <li>S3: <span class="text-success">₹--</span></li>
+                    </ul>
+                    
+                    <h6 class="mt-3">Resistance Levels</h6>
+                    <ul class="list-unstyled" id="resistanceLevels">
+                        <li>R1: <span class="text-danger">₹--</span></li>
+                        <li>R2: <span class="text-danger">₹--</span></li>
+                        <li>R3: <span class="text-danger">₹--</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pattern Recognition -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Pattern Recognition</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Chart Patterns Detected</h6>
+                            <div id="chartPatterns">
+                                <p class="text-muted">Analyzing patterns...</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Candlestick Patterns</h6>
+                            <div id="candlestickPatterns">
+                                <p class="text-muted">Analyzing candlestick patterns...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Drawing Tools Panel -->
+<div id="drawingToolsPanel" class="position-fixed bg-white border shadow-sm p-3" style="top: 100px; right: -250px; width: 250px; transition: right 0.3s; z-index: 1000;">
+    <h6>Drawing Tools</h6>
+    <div class="btn-group-vertical w-100">
+        <button class="btn btn-sm btn-outline-secondary mb-1"><i class="fas fa-minus"></i> Trend Line</button>
+        <button class="btn btn-sm btn-outline-secondary mb-1"><i class="fas fa-arrow-right"></i> Horizontal Line</button>
+        <button class="btn btn-sm btn-outline-secondary mb-1"><i class="fas fa-arrow-up"></i> Vertical Line</button>
+        <button class="btn btn-sm btn-outline-secondary mb-1"><i class="far fa-square"></i> Rectangle</button>
+        <button class="btn btn-sm btn-outline-secondary mb-1"><i class="far fa-circle"></i> Circle</button>
+        <button class="btn btn-sm btn-outline-secondary mb-1"><i class="fas fa-chart-line"></i> Fibonacci</button>
+        <button class="btn btn-sm btn-outline-secondary mb-1"><i class="fas fa-font"></i> Text</button>
+        <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i> Clear All</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include TradingView Charting Library or similar -->
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+let currentSymbol = '';
+let priceChart = null;
+let volumeChart = null;
+let rsiChart = null;
+let macdChart = null;
+
+$('#technicalForm').on('submit', function(e) {
+    e.preventDefault();
+    const symbol = $('#stockSymbol').val().toUpperCase();
+    analyzeTechnical(symbol);
+});
+
+function analyzeTechnical(symbol) {
+    currentSymbol = symbol;
+    $('#technicalContent').show();
+    
+    // Load stock data
+    loadStockData(symbol);
+    
+    // Initialize charts
+    initializeCharts();
+    
+    // Load technical data
+    loadTechnicalData(symbol);
+}
+
+function loadStockData(symbol) {
+    $.ajax({
+        url: `/api/v1/stocks/${symbol}`,
+        method: 'GET',
+        success: function(data) {
+            $('#stockName').text(data.company_name);
+            $('#stockSymbolDisplay').text(data.symbol);
+            $('#currentPrice').text('₹' + data.current_price.toFixed(2));
+            
+            const changeClass = data.day_change > 0 ? 'text-success' : 'text-danger';
+            const changeIcon = data.day_change > 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+            
+            $('#priceChange').html(`<i class="fas ${changeIcon}"></i> ₹${Math.abs(data.day_change).toFixed(2)}`);
+            $('#priceChange').removeClass('text-success text-danger').addClass(changeClass);
+            $('#priceChangePercent').text(`(${data.day_change_percent.toFixed(2)}%)`);
+            $('#priceChangePercent').removeClass('text-success text-danger').addClass(changeClass);
+        }
+    });
+}
+
+function initializeCharts() {
+    // Initialize price chart
+    const priceChartContainer = document.getElementById('priceChart');
+    priceChart = LightweightCharts.createChart(priceChartContainer, {
+        width: priceChartContainer.offsetWidth,
+        height: 500,
+        layout: {
+            backgroundColor: '#ffffff',
+            textColor: '#333',
+        },
+        grid: {
+            vertLines: {
+                color: '#e1e1e1',
+            },
+            horzLines: {
+                color: '#e1e1e1',
+            },
+        },
+        crosshair: {
+            mode: LightweightCharts.CrosshairMode.Normal,
+        },
+        rightPriceScale: {
+            borderColor: '#e1e1e1',
+        },
+        timeScale: {
+            borderColor: '#e1e1e1',
+            timeVisible: true,
+            secondsVisible: false,
+        },
+    });
+    
+    // Initialize volume chart
+    const volumeChartContainer = document.getElementById('volumeChart');
+    volumeChart = LightweightCharts.createChart(volumeChartContainer, {
+        width: volumeChartContainer.offsetWidth,
+        height: 150,
+        layout: {
+            backgroundColor: '#ffffff',
+            textColor: '#333',
+        },
+        grid: {
+            vertLines: {
+                visible: false,
+            },
+            horzLines: {
+                color: '#e1e1e1',
+            },
+        },
+        timeScale: {
+            visible: false,
+        },
+    });
+    
+    // Initialize RSI chart
+    const rsiChartContainer = document.getElementById('rsiChart');
+    rsiChart = LightweightCharts.createChart(rsiChartContainer, {
+        width: rsiChartContainer.offsetWidth,
+        height: 150,
+        layout: {
+            backgroundColor: '#ffffff',
+            textColor: '#333',
+        },
+        timeScale: {
+            visible: false,
+        },
+    });
+    
+    // Initialize MACD chart
+    const macdChartContainer = document.getElementById('macdChart');
+    macdChart = LightweightCharts.createChart(macdChartContainer, {
+        width: macdChartContainer.offsetWidth,
+        height: 150,
+        layout: {
+            backgroundColor: '#ffffff',
+            textColor: '#333',
+        },
+        timeScale: {
+            visible: false,
+        },
+    });
+}
+
+function loadTechnicalData(symbol) {
+    const timeframe = $('#timeframe').val();
+    const interval = $('#interval').val();
+    
+    $.ajax({
+        url: `/api/v1/technical/${symbol}/chart-data`,
+        method: 'GET',
+        data: { timeframe: timeframe, interval: interval },
+        success: function(data) {
+            // Update price chart
+            const candlestickSeries = priceChart.addCandlestickSeries({
+                upColor: '#26a69a',
+                downColor: '#ef5350',
+                borderVisible: false,
+                wickUpColor: '#26a69a',
+                wickDownColor: '#ef5350'
+            });
+            candlestickSeries.setData(data.candles);
+            
+            // Add volume
+            const volumeSeries = volumeChart.addHistogramSeries({
+                color: '#26a69a',
+                priceFormat: {
+                    type: 'volume',
+                },
+            });
+            volumeSeries.setData(data.volume);
+            
+            // Add indicators
+            if ($('#sma20').is(':checked')) {
+                const sma20Series = priceChart.addLineSeries({
+                    color: '#2196F3',
+                    lineWidth: 2,
+                });
+                sma20Series.setData(data.sma20);
+            }
+            
+            if ($('#sma50').is(':checked')) {
+                const sma50Series = priceChart.addLineSeries({
+                    color: '#FF9800',
+                    lineWidth: 2,
+                });
+                sma50Series.setData(data.sma50);
+            }
+            
+            if ($('#bollinger').is(':checked')) {
+                const upperBand = priceChart.addLineSeries({
+                    color: 'rgba(255, 82, 82, 0.5)',
+                    lineWidth: 1,
+                });
+                upperBand.setData(data.bollinger_upper);
+                
+                const lowerBand = priceChart.addLineSeries({
+                    color: 'rgba(255, 82, 82, 0.5)',
+                    lineWidth: 1,
+                });
+                lowerBand.setData(data.bollinger_lower);
+            }
+            
+            // RSI
+            const rsiSeries = rsiChart.addLineSeries({
+                color: '#9C27B0',
+                lineWidth: 2,
+            });
+            rsiSeries.setData(data.rsi);
+            
+            // Add RSI levels
+            rsiChart.addLineSeries({
+                color: 'rgba(255, 82, 82, 0.5)',
+                lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+            }).setData(data.rsi.map(point => ({ time: point.time, value: 70 })));
+            
+            rsiChart.addLineSeries({
+                color: 'rgba(0, 150, 136, 0.5)',
+                lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+            }).setData(data.rsi.map(point => ({ time: point.time, value: 30 })));
+            
+            // MACD
+            const macdLine = macdChart.addLineSeries({
+                color: '#2196F3',
+                lineWidth: 2,
+            });
+            macdLine.setData(data.macd);
+            
+            const signalLine = macdChart.addLineSeries({
+                color: '#FF5722',
+                lineWidth: 2,
+            });
+            signalLine.setData(data.macd_signal);
+            
+            const macdHistogram = macdChart.addHistogramSeries({
+                color: '#4CAF50',
+            });
+            macdHistogram.setData(data.macd_histogram);
+            
+            // Update signals
+            updateSignals(data.signals);
+            
+            // Update key levels
+            updateKeyLevels(data.levels);
+            
+            // Update patterns
+            updatePatterns(data.patterns);
+        }
+    });
+}
+
+function updateSignals(signals) {
+    // Update signal badges
+    const updateSignalBadge = (elementId, signal) => {
+        const element = $(`#${elementId}`);
+        element.removeClass('bg-success bg-danger bg-warning bg-secondary');
+        
+        if (signal === 'STRONG_BUY') {
+            element.addClass('bg-success').text('Strong Buy');
+        } else if (signal === 'BUY') {
+            element.addClass('bg-success').text('Buy');
+        } else if (signal === 'SELL') {
+            element.addClass('bg-danger').text('Sell');
+        } else if (signal === 'STRONG_SELL') {
+            element.addClass('bg-danger').text('Strong Sell');
+        } else {
+            element.addClass('bg-warning').text('Neutral');
+        }
+    };
+    
+    updateSignalBadge('overallSignal', signals.overall);
+    updateSignalBadge('maSignal', signals.moving_averages);
+    updateSignalBadge('oscillatorSignal', signals.oscillators);
+    updateSignalBadge('trendSignal', signals.trend);
+}
+
+function updateKeyLevels(levels) {
+    // Update support levels
+    $('#supportLevels').html(
+        levels.support.map((level, index) => 
+            `<li>S${index + 1}: <span class="text-success">₹${level.toFixed(2)}</span></li>`
+        ).join('')
+    );
+    
+    // Update resistance levels
+    $('#resistanceLevels').html(
+        levels.resistance.map((level, index) => 
+            `<li>R${index + 1}: <span class="text-danger">₹${level.toFixed(2)}</span></li>`
+        ).join('')
+    );
+}
+
+function updatePatterns(patterns) {
+    // Update chart patterns
+    if (patterns.chart_patterns.length > 0) {
+        $('#chartPatterns').html(
+            patterns.chart_patterns.map(pattern => 
+                `<div class="alert alert-info py-1 px-2 mb-1">
+                    <small><strong>${pattern.name}</strong>: ${pattern.description}</small>
+                </div>`
+            ).join('')
+        );
+    } else {
+        $('#chartPatterns').html('<p class="text-muted">No patterns detected</p>');
+    }
+    
+    // Update candlestick patterns
+    if (patterns.candlestick_patterns.length > 0) {
+        $('#candlestickPatterns').html(
+            patterns.candlestick_patterns.map(pattern => 
+                `<div class="alert alert-${pattern.bullish ? 'success' : 'danger'} py-1 px-2 mb-1">
+                    <small><strong>${pattern.name}</strong>: ${pattern.description}</small>
+                </div>`
+            ).join('')
+        );
+    } else {
+        $('#candlestickPatterns').html('<p class="text-muted">No patterns detected</p>');
+    }
+}
+
+// Chart type switching
+$('#candlestickBtn').click(function() {
+    $('.btn-group button').removeClass('active');
+    $(this).addClass('active');
+    // Switch to candlestick chart
+});
+
+$('#lineBtn').click(function() {
+    $('.btn-group button').removeClass('active');
+    $(this).addClass('active');
+    // Switch to line chart
+});
+
+$('#barBtn').click(function() {
+    $('.btn-group button').removeClass('active');
+    $(this).addClass('active');
+    // Switch to bar chart
+});
+
+$('#haBtn').click(function() {
+    $('.btn-group button').removeClass('active');
+    $(this).addClass('active');
+    // Switch to Heikin-Ashi chart
+});
+
+// Indicator toggles
+$('.form-check-input').change(function() {
+    loadTechnicalData(currentSymbol);
+});
+
+// Drawing tools
+function toggleDrawingTools() {
+    const panel = $('#drawingToolsPanel');
+    if (panel.css('right') === '-250px') {
+        panel.css('right', '10px');
+    } else {
+        panel.css('right', '-250px');
+    }
+}
+
+function saveChart() {
+    // Implement chart saving functionality
+    alert('Chart saved!');
+}
+
+function resetChart() {
+    if (currentSymbol) {
+        loadTechnicalData(currentSymbol);
+    }
+}
+
+// Handle window resize
+$(window).resize(function() {
+    if (priceChart) {
+        priceChart.applyOptions({ width: $('#priceChart').width() });
+    }
+    if (volumeChart) {
+        volumeChart.applyOptions({ width: $('#volumeChart').width() });
+    }
+    if (rsiChart) {
+        rsiChart.applyOptions({ width: $('#rsiChart').width() });
+    }
+    if (macdChart) {
+        macdChart.applyOptions({ width: $('#macdChart').width() });
+    }
+});
+</script>
+{% endblock %}

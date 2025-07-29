@@ -1,0 +1,574 @@
+{% extends "base.html" %}
+
+{% block title %}Market News{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Market News</h1>
+        <p class="text-muted">Latest news and updates from Indian stock markets</p>
+    </div>
+</div>
+
+<!-- News Filters -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form id="newsFilterForm">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <select class="form-select" id="newsCategory">
+                                <option value="all">All Categories</option>
+                                <option value="market">Market News</option>
+                                <option value="company">Company News</option>
+                                <option value="economy">Economy</option>
+                                <option value="global">Global Markets</option>
+                                <option value="ipo">IPO News</option>
+                                <option value="analysis">Analysis</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="newsSentiment">
+                                <option value="all">All Sentiments</option>
+                                <option value="positive">Positive</option>
+                                <option value="negative">Negative</option>
+                                <option value="neutral">Neutral</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" class="form-control" id="newsSearch" placeholder="Search news...">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter"></i> Filter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- News Content -->
+<div class="row mt-4">
+    <!-- Main News Feed -->
+    <div class="col-md-8">
+        <!-- Loading Indicator -->
+        <div id="newsLoading" class="text-center p-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading latest news...</p>
+        </div>
+        
+        <!-- News Articles -->
+        <div id="newsArticles" style="display: none;">
+            <!-- Articles will be dynamically loaded here -->
+        </div>
+        
+        <!-- Load More Button -->
+        <div class="text-center mt-4" id="loadMoreContainer" style="display: none;">
+            <button class="btn btn-secondary" onclick="loadMoreNews()">
+                <i class="fas fa-arrow-down"></i> Load More News
+            </button>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-md-4">
+        <!-- Trending Stocks -->
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-fire"></i> Trending in News</h6>
+            </div>
+            <div class="card-body">
+                <div id="trendingStocks">
+                    <!-- Trending stocks will be loaded here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Market Sentiment -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-pie"></i> Market Sentiment</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="sentimentChart" height="200"></canvas>
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Bullish</span>
+                        <span class="text-success" id="bullishPercent">0%</span>
+                    </div>
+                    <div class="progress mb-2">
+                        <div class="progress-bar bg-success" id="bullishBar" style="width: 0%"></div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Bearish</span>
+                        <span class="text-danger" id="bearishPercent">0%</span>
+                    </div>
+                    <div class="progress mb-2">
+                        <div class="progress-bar bg-danger" id="bearishBar" style="width: 0%"></div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Neutral</span>
+                        <span class="text-secondary" id="neutralPercent">0%</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-secondary" id="neutralBar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- News Sources -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-newspaper"></i> News Sources</h6>
+            </div>
+            <div class="card-body">
+                <div class="form-check mb-2">
+                    <input class="form-check-input news-source" type="checkbox" id="economicTimes" checked>
+                    <label class="form-check-label">Economic Times</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input news-source" type="checkbox" id="moneycontrol" checked>
+                    <label class="form-check-label">Moneycontrol</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input news-source" type="checkbox" id="businessStandard" checked>
+                    <label class="form-check-label">Business Standard</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input news-source" type="checkbox" id="livemint" checked>
+                    <label class="form-check-label">Livemint</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input news-source" type="checkbox" id="reuters" checked>
+                    <label class="form-check-label">Reuters India</label>
+                </div>
+            </div>
+        </div>
+        
+        <!-- News Alerts -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-bell"></i> News Alerts</h6>
+            </div>
+            <div class="card-body">
+                <form id="newsAlertForm">
+                    <div class="mb-3">
+                        <label>Keywords/Stocks</label>
+                        <input type="text" class="form-control" id="alertKeywords" placeholder="e.g., TCS, Reliance, IPO">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="fas fa-plus"></i> Create Alert
+                    </button>
+                </form>
+                
+                <div class="mt-3" id="activeAlerts">
+                    <!-- Active alerts will be shown here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- News Detail Modal -->
+<div class="modal fade" id="newsDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalNewsTitle">News Article</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalNewsContent">
+                <!-- News content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="shareNews()">
+                    <i class="fas fa-share"></i> Share
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentPage = 1;
+let currentFilters = {};
+let sentimentChart = null;
+let currentNewsUrl = '';
+
+// Load news on page load
+$(document).ready(function() {
+    loadNews();
+    loadTrendingStocks();
+    loadMarketSentiment();
+    loadActiveAlerts();
+    
+    // Auto-refresh news every 5 minutes
+    setInterval(function() {
+        loadNews(false);
+    }, 300000);
+});
+
+// News filter form
+$('#newsFilterForm').on('submit', function(e) {
+    e.preventDefault();
+    currentPage = 1;
+    loadNews();
+});
+
+// News source checkboxes
+$('.news-source').change(function() {
+    loadNews();
+});
+
+// Search on keyup with debounce
+let searchTimeout;
+$('#newsSearch').on('keyup', function() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(function() {
+        currentPage = 1;
+        loadNews();
+    }, 500);
+});
+
+function loadNews(showLoading = true) {
+    if (showLoading) {
+        $('#newsLoading').show();
+        $('#newsArticles').hide();
+    }
+    
+    // Get selected sources
+    const sources = [];
+    $('.news-source:checked').each(function() {
+        sources.push($(this).attr('id'));
+    });
+    
+    currentFilters = {
+        category: $('#newsCategory').val(),
+        sentiment: $('#newsSentiment').val(),
+        search: $('#newsSearch').val(),
+        sources: sources.join(','),
+        page: currentPage
+    };
+    
+    $.ajax({
+        url: '/api/v1/news',
+        method: 'GET',
+        data: currentFilters,
+        success: function(data) {
+            $('#newsLoading').hide();
+            $('#newsArticles').show();
+            
+            if (currentPage === 1) {
+                $('#newsArticles').empty();
+            }
+            
+            displayNews(data.articles);
+            
+            if (data.has_more) {
+                $('#loadMoreContainer').show();
+            } else {
+                $('#loadMoreContainer').hide();
+            }
+        },
+        error: function() {
+            $('#newsLoading').hide();
+            $('#newsArticles').html('<p class="text-danger">Failed to load news</p>').show();
+        }
+    });
+}
+
+function displayNews(articles) {
+    articles.forEach(article => {
+        const sentimentClass = article.sentiment === 'positive' ? 'success' : 
+                             article.sentiment === 'negative' ? 'danger' : 'secondary';
+        const sentimentIcon = article.sentiment === 'positive' ? 'smile' : 
+                            article.sentiment === 'negative' ? 'frown' : 'meh';
+        
+        const newsCard = `
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-9">
+                            <h5 class="card-title">
+                                <a href="#" onclick="showNewsDetail('${article.id}'); return false;">
+                                    ${article.title}
+                                </a>
+                            </h5>
+                            <p class="card-text">${article.summary}</p>
+                            <div class="d-flex align-items-center">
+                                <small class="text-muted">
+                                    <i class="far fa-clock"></i> ${formatTimeAgo(article.published_at)}
+                                </small>
+                                <span class="mx-2">|</span>
+                                <small class="text-muted">
+                                    <i class="far fa-newspaper"></i> ${article.source}
+                                </small>
+                                <span class="mx-2">|</span>
+                                <span class="badge bg-${sentimentClass}">
+                                    <i class="far fa-${sentimentIcon}"></i> ${article.sentiment}
+                                </span>
+                                ${article.stocks ? 
+                                    '<span class="mx-2">|</span>' + 
+                                    article.stocks.map(stock => 
+                                        `<a href="/stocks?symbol=${stock}" class="badge bg-info text-decoration-none me-1">
+                                            ${stock}
+                                        </a>`
+                                    ).join('') : ''
+                                }
+                            </div>
+                        </div>
+                        ${article.image_url ? 
+                            `<div class="col-md-3">
+                                <img src="${article.image_url}" class="img-fluid rounded" alt="${article.title}">
+                            </div>` : ''
+                        }
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        $('#newsArticles').append(newsCard);
+    });
+}
+
+function formatTimeAgo(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    
+    if (diffMins < 60) {
+        return `${diffMins} minutes ago`;
+    } else if (diffMins < 1440) {
+        return `${Math.floor(diffMins / 60)} hours ago`;
+    } else {
+        return `${Math.floor(diffMins / 1440)} days ago`;
+    }
+}
+
+function loadMoreNews() {
+    currentPage++;
+    loadNews(false);
+}
+
+function showNewsDetail(newsId) {
+    $('#newsDetailModal').modal('show');
+    $('#modalNewsContent').html('<div class="text-center"><div class="spinner-border" role="status"></div></div>');
+    
+    $.ajax({
+        url: `/api/v1/news/${newsId}`,
+        method: 'GET',
+        success: function(article) {
+            currentNewsUrl = article.url;
+            $('#modalNewsTitle').text(article.title);
+            
+            let content = `
+                <div class="mb-3">
+                    <small class="text-muted">
+                        <i class="far fa-clock"></i> ${new Date(article.published_at).toLocaleString()} | 
+                        <i class="far fa-newspaper"></i> ${article.source}
+                    </small>
+                </div>
+            `;
+            
+            if (article.image_url) {
+                content += `<img src="${article.image_url}" class="img-fluid mb-3" alt="${article.title}">`;
+            }
+            
+            content += `<div class="article-content">${article.content}</div>`;
+            
+            if (article.stocks && article.stocks.length > 0) {
+                content += `
+                    <div class="mt-4">
+                        <h6>Related Stocks</h6>
+                        ${article.stocks.map(stock => 
+                            `<a href="/stocks?symbol=${stock}" class="btn btn-sm btn-outline-primary me-2">
+                                ${stock}
+                            </a>`
+                        ).join('')}
+                    </div>
+                `;
+            }
+            
+            if (article.ai_summary) {
+                content += `
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <h6><i class="fas fa-robot"></i> AI Summary</h6>
+                        <p>${article.ai_summary}</p>
+                        <div class="mt-2">
+                            <strong>Impact:</strong> 
+                            <span class="badge bg-${article.impact === 'high' ? 'danger' : article.impact === 'medium' ? 'warning' : 'success'}">
+                                ${article.impact}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            $('#modalNewsContent').html(content);
+        }
+    });
+}
+
+function shareNews() {
+    if (currentNewsUrl) {
+        if (navigator.share) {
+            navigator.share({
+                title: $('#modalNewsTitle').text(),
+                url: currentNewsUrl
+            });
+        } else {
+            // Fallback - copy to clipboard
+            navigator.clipboard.writeText(currentNewsUrl).then(function() {
+                alert('Link copied to clipboard!');
+            });
+        }
+    }
+}
+
+function loadTrendingStocks() {
+    $.ajax({
+        url: '/api/v1/news/trending',
+        method: 'GET',
+        success: function(data) {
+            $('#trendingStocks').empty();
+            data.trending.forEach((item, index) => {
+                const trendHtml = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <strong>${index + 1}. ${item.symbol}</strong>
+                            <small class="text-muted d-block">${item.mentions} mentions</small>
+                        </div>
+                        <div>
+                            <span class="badge bg-${item.sentiment === 'positive' ? 'success' : item.sentiment === 'negative' ? 'danger' : 'secondary'}">
+                                ${item.sentiment}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                $('#trendingStocks').append(trendHtml);
+            });
+        }
+    });
+}
+
+function loadMarketSentiment() {
+    $.ajax({
+        url: '/api/v1/news/sentiment',
+        method: 'GET',
+        success: function(data) {
+            // Update progress bars
+            $('#bullishPercent').text(data.bullish + '%');
+            $('#bullishBar').css('width', data.bullish + '%');
+            
+            $('#bearishPercent').text(data.bearish + '%');
+            $('#bearishBar').css('width', data.bearish + '%');
+            
+            $('#neutralPercent').text(data.neutral + '%');
+            $('#neutralBar').css('width', data.neutral + '%');
+            
+            // Update chart
+            const ctx = document.getElementById('sentimentChart').getContext('2d');
+            
+            if (sentimentChart) {
+                sentimentChart.destroy();
+            }
+            
+            sentimentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Bullish', 'Bearish', 'Neutral'],
+                    datasets: [{
+                        data: [data.bullish, data.bearish, data.neutral],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(220, 53, 69, 0.8)',
+                            'rgba(108, 117, 125, 0.8)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+    });
+}
+
+// News alerts
+$('#newsAlertForm').on('submit', function(e) {
+    e.preventDefault();
+    createNewsAlert();
+});
+
+function createNewsAlert() {
+    const keywords = $('#alertKeywords').val();
+    
+    $.ajax({
+        url: '/api/v1/news/alerts',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ keywords: keywords }),
+        success: function() {
+            alert('News alert created successfully!');
+            $('#alertKeywords').val('');
+            loadActiveAlerts();
+        }
+    });
+}
+
+function loadActiveAlerts() {
+    $.ajax({
+        url: '/api/v1/news/alerts',
+        method: 'GET',
+        success: function(data) {
+            $('#activeAlerts').empty();
+            
+            if (data.alerts.length === 0) {
+                $('#activeAlerts').html('<p class="text-muted text-center">No active alerts</p>');
+            } else {
+                data.alerts.forEach(alert => {
+                    const alertHtml = `
+                        <div class="alert alert-info py-2 px-2 mb-2 d-flex justify-content-between align-items-center">
+                            <small>${alert.keywords}</small>
+                            <button class="btn btn-sm btn-link text-danger p-0" onclick="deleteNewsAlert('${alert.id}')">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                    $('#activeAlerts').append(alertHtml);
+                });
+            }
+        }
+    });
+}
+
+function deleteNewsAlert(alertId) {
+    $.ajax({
+        url: `/api/v1/news/alerts/${alertId}`,
+        method: 'DELETE',
+        success: function() {
+            loadActiveAlerts();
+        }
+    });
+}
+</script>
+{% endblock %}

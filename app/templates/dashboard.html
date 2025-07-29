@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Market Dashboard</h1>
+        <p class="text-muted">Real-time Indian stock market overview</p>
+    </div>
+</div>
+
+<!-- Market Status -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="alert {% if market_data.market_status == 'OPEN' %}alert-success{% else %}alert-secondary{% endif %}">
+            <i class="fas fa-circle"></i> Market Status: <strong>{{ market_data.market_status }}</strong>
+            | Sentiment: <span class="badge bg-{% if market_data.market_sentiment == 'BULLISH' %}success{% elif market_data.market_sentiment == 'BEARISH' %}danger{% else %}warning{% endif %}">{{ market_data.market_sentiment }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Indices -->
+<div class="row">
+    {% for index_name, index_data in market_data.indices.items() %}
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">{{ index_name }}</h5>
+                <h3 class="{% if index_data.change > 0 %}text-success{% else %}text-danger{% endif %}">
+                    ₹{{ "{:,.2f}".format(index_data.value) }}
+                </h3>
+                <p class="mb-0">
+                    <span class="{% if index_data.change > 0 %}text-success{% else %}text-danger{% endif %}">
+                        <i class="fas fa-{% if index_data.change > 0 %}arrow-up{% else %}arrow-down{% endif %}"></i>
+                        {{ "{:.2f}".format(index_data.change) }} ({{ "{:.2f}".format(index_data.change_percent) }}%)
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Top Gainers and Losers -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Top Gainers</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Stock</th>
+                                <th>Price</th>
+                                <th>Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stock in market_data.top_gainers[:5] %}
+                            <tr>
+                                <td><strong>{{ stock.symbol }}</strong></td>
+                                <td>₹{{ "{:.2f}".format(stock.current_price or 0) }}</td>
+                                <td class="text-success">
+                                    <i class="fas fa-arrow-up"></i> {{ "{:.2f}".format(stock.day_change_percent or 0) }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Top Losers</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Stock</th>
+                                <th>Price</th>
+                                <th>Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stock in market_data.top_losers[:5] %}
+                            <tr>
+                                <td><strong>{{ stock.symbol }}</strong></td>
+                                <td>₹{{ "{:.2f}".format(stock.current_price or 0) }}</td>
+                                <td class="text-danger">
+                                    <i class="fas fa-arrow-down"></i> {{ "{:.2f}".format(stock.day_change_percent or 0) }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Most Active Stocks -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-fire"></i> Most Active Stocks</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Company</th>
+                                <th>Price</th>
+                                <th>Change</th>
+                                <th>Volume</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stock in market_data.most_active[:10] %}
+                            <tr>
+                                <td><strong>{{ stock.symbol }}</strong></td>
+                                <td>{{ stock.company_name }}</td>
+                                <td>₹{{ "{:.2f}".format(stock.current_price or 0) }}</td>
+                                <td class="{% if stock.day_change_percent > 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ "{:.2f}".format(stock.day_change_percent or 0) }}%
+                                </td>
+                                <td>{{ "{:,}".format(stock.volume or 0) }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" onclick="analyzeStock('{{ stock.symbol }}')">
+                                        <i class="fas fa-chart-bar"></i> Analyze
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function analyzeStock(symbol) {
+    window.location.href = `/stocks?symbol=${symbol}`;
+}
+
+// Auto-refresh dashboard every 60 seconds
+setInterval(function() {
+    location.reload();
+}, 60000);
+</script>
+{% endblock %}

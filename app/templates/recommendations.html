@@ -1,0 +1,440 @@
+{% extends "base.html" %}
+
+{% block title %}AI Recommendations{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>AI Stock Recommendations</h1>
+        <p class="text-muted">GPT-4 powered personalized stock recommendations</p>
+    </div>
+</div>
+
+<!-- Recommendation Settings -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cog"></i> Recommendation Preferences</h5>
+            </div>
+            <div class="card-body">
+                <form id="recommendationForm">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label>Risk Profile</label>
+                            <select class="form-select" id="riskProfile">
+                                <option value="conservative">Conservative</option>
+                                <option value="moderate" selected>Moderate</option>
+                                <option value="aggressive">Aggressive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Investment Horizon</label>
+                            <select class="form-select" id="investmentHorizon">
+                                <option value="short">Short Term (< 6 months)</option>
+                                <option value="medium" selected>Medium Term (6-12 months)</option>
+                                <option value="long">Long Term (> 1 year)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Sector Preference</label>
+                            <select class="form-select" id="sectorPreference">
+                                <option value="all" selected>All Sectors</option>
+                                <option value="technology">Technology</option>
+                                <option value="banking">Banking & Finance</option>
+                                <option value="pharma">Pharmaceuticals</option>
+                                <option value="auto">Automobile</option>
+                                <option value="fmcg">FMCG</option>
+                                <option value="energy">Energy</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label>&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-robot"></i> Get Recommendations
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Indicator -->
+<div id="loadingIndicator" class="text-center mt-5" style="display: none;">
+    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-3">AI is analyzing market conditions and generating recommendations...</p>
+</div>
+
+<!-- Recommendations -->
+<div id="recommendationsSection" style="display: none;">
+    <!-- Market Overview -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5><i class="fas fa-chart-line"></i> Market Overview</h5>
+                    <p class="mb-0" id="marketOverview">--</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Recommendations -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <h3><i class="fas fa-star text-warning"></i> Top Recommendations</h3>
+        </div>
+    </div>
+    
+    <div class="row" id="topRecommendations">
+        <!-- Recommendations will be dynamically added here -->
+    </div>
+
+    <!-- Sector-wise Recommendations -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3><i class="fas fa-layer-group"></i> Sector-wise Analysis</h3>
+        </div>
+    </div>
+    
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="accordion" id="sectorAccordion">
+                <!-- Sector recommendations will be dynamically added here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Analysis -->
+    <div class="row mt-5">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-shield-alt"></i> Portfolio Risk Analysis</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="riskChart" height="200"></canvas>
+                    <div class="mt-3">
+                        <p class="mb-1"><strong>Risk Score:</strong> <span id="riskScore">--</span>/100</p>
+                        <p class="mb-0"><strong>Diversification:</strong> <span id="diversificationScore">--</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Recommended Allocation</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="allocationChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Detail Modal -->
+<div class="modal fade" id="stockDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalStockName">Stock Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalContent">
+                <!-- Content will be dynamically loaded -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="goToStockAnalysis()">
+                    <i class="fas fa-chart-bar"></i> Full Analysis
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentModalStock = '';
+let riskChart = null;
+let allocationChart = null;
+
+$('#recommendationForm').on('submit', function(e) {
+    e.preventDefault();
+    getRecommendations();
+});
+
+function getRecommendations() {
+    $('#loadingIndicator').show();
+    $('#recommendationsSection').hide();
+    
+    const params = {
+        risk_profile: $('#riskProfile').val(),
+        investment_horizon: $('#investmentHorizon').val(),
+        sector_preference: $('#sectorPreference').val()
+    };
+    
+    $.ajax({
+        url: '/api/v1/recommendations/ai-recommendations',
+        method: 'GET',
+        data: params,
+        success: function(data) {
+            $('#loadingIndicator').hide();
+            $('#recommendationsSection').show();
+            displayRecommendations(data);
+        },
+        error: function(error) {
+            $('#loadingIndicator').hide();
+            alert('Failed to get recommendations: ' + error.responseJSON?.detail || 'Unknown error');
+        }
+    });
+}
+
+function displayRecommendations(data) {
+    // Market Overview
+    $('#marketOverview').text(data.market_overview);
+    
+    // Top Recommendations
+    $('#topRecommendations').empty();
+    data.top_recommendations.forEach(stock => {
+        const card = createRecommendationCard(stock);
+        $('#topRecommendations').append(card);
+    });
+    
+    // Sector Recommendations
+    $('#sectorAccordion').empty();
+    Object.entries(data.sector_recommendations).forEach(([sector, stocks], index) => {
+        const accordionItem = createSectorAccordion(sector, stocks, index);
+        $('#sectorAccordion').append(accordionItem);
+    });
+    
+    // Risk Analysis
+    $('#riskScore').text(data.risk_analysis.risk_score);
+    $('#diversificationScore').text(data.risk_analysis.diversification);
+    
+    // Update charts
+    updateRiskChart(data.risk_analysis);
+    updateAllocationChart(data.recommended_allocation);
+}
+
+function createRecommendationCard(stock) {
+    const actionClass = stock.action === 'BUY' ? 'success' : stock.action === 'HOLD' ? 'warning' : 'danger';
+    const changeClass = stock.expected_return > 0 ? 'text-success' : 'text-danger';
+    
+    return `
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header bg-${actionClass} text-white">
+                    <h5 class="mb-0">${stock.symbol}</h5>
+                    <small>${stock.company_name}</small>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <strong>Action:</strong> 
+                        <span class="badge bg-${actionClass}">${stock.action}</span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Current Price:</strong> ₹${stock.current_price.toFixed(2)}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Target Price:</strong> ₹${stock.target_price.toFixed(2)}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Expected Return:</strong> 
+                        <span class="${changeClass}">${stock.expected_return.toFixed(2)}%</span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Confidence:</strong> ${stock.confidence}/10
+                    </div>
+                    <p class="mb-0"><small>${stock.rationale}</small></p>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-sm btn-primary w-100" onclick="showStockDetails('${stock.symbol}')">
+                        <i class="fas fa-info-circle"></i> View Details
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function createSectorAccordion(sector, stocks, index) {
+    const collapseId = `collapse${index}`;
+    const isExpanded = index === 0 ? 'true' : 'false';
+    const showClass = index === 0 ? 'show' : '';
+    
+    let stocksHtml = '';
+    stocks.forEach(stock => {
+        const changeClass = stock.change_percent > 0 ? 'text-success' : 'text-danger';
+        stocksHtml += `
+            <tr>
+                <td><strong>${stock.symbol}</strong></td>
+                <td>${stock.company_name}</td>
+                <td>₹${stock.current_price.toFixed(2)}</td>
+                <td class="${changeClass}">${stock.change_percent.toFixed(2)}%</td>
+                <td><span class="badge bg-${stock.signal === 'BUY' ? 'success' : stock.signal === 'SELL' ? 'danger' : 'warning'}">${stock.signal}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="showStockDetails('${stock.symbol}')">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    return `
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button ${index !== 0 ? 'collapsed' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#${collapseId}" aria-expanded="${isExpanded}">
+                    ${sector} Sector
+                </button>
+            </h2>
+            <div id="${collapseId}" class="accordion-collapse collapse ${showClass}" data-bs-parent="#sectorAccordion">
+                <div class="accordion-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Company</th>
+                                    <th>Price</th>
+                                    <th>Change</th>
+                                    <th>Signal</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${stocksHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function updateRiskChart(riskData) {
+    const ctx = document.getElementById('riskChart').getContext('2d');
+    
+    if (riskChart) {
+        riskChart.destroy();
+    }
+    
+    riskChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Market Risk', 'Sector Risk', 'Volatility', 'Liquidity', 'Correlation'],
+            datasets: [{
+                label: 'Risk Profile',
+                data: [
+                    riskData.market_risk || 50,
+                    riskData.sector_risk || 50,
+                    riskData.volatility_risk || 50,
+                    riskData.liquidity_risk || 50,
+                    riskData.correlation_risk || 50
+                ],
+                backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                borderColor: 'rgba(255, 99, 132, 1)',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+}
+
+function updateAllocationChart(allocation) {
+    const ctx = document.getElementById('allocationChart').getContext('2d');
+    
+    if (allocationChart) {
+        allocationChart.destroy();
+    }
+    
+    allocationChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(allocation),
+            datasets: [{
+                data: Object.values(allocation),
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(255, 206, 86, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(153, 102, 255, 0.8)',
+                    'rgba(255, 159, 64, 0.8)'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+function showStockDetails(symbol) {
+    currentModalStock = symbol;
+    $('#modalStockName').text(symbol + ' - Loading...');
+    $('#modalContent').html('<div class="text-center"><div class="spinner-border" role="status"></div></div>');
+    $('#stockDetailModal').modal('show');
+    
+    $.ajax({
+        url: `/api/v1/stocks/${symbol}`,
+        method: 'GET',
+        success: function(data) {
+            $('#modalStockName').text(`${data.symbol} - ${data.company_name}`);
+            $('#modalContent').html(`
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Price Information</h6>
+                        <p>Current Price: <strong>₹${data.current_price.toFixed(2)}</strong></p>
+                        <p>Day Change: <span class="${data.day_change > 0 ? 'text-success' : 'text-danger'}">
+                            ${data.day_change > 0 ? '+' : ''}${data.day_change.toFixed(2)} (${data.day_change_percent.toFixed(2)}%)
+                        </span></p>
+                        <p>52 Week Range: ₹${data.year_low} - ₹${data.year_high}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Fundamentals</h6>
+                        <p>P/E Ratio: ${data.pe_ratio || 'N/A'}</p>
+                        <p>Market Cap: ₹${(data.market_cap / 10000000).toFixed(2)} Cr</p>
+                        <p>Volume: ${data.volume.toLocaleString()}</p>
+                    </div>
+                </div>
+            `);
+        }
+    });
+}
+
+function goToStockAnalysis() {
+    window.location.href = `/stocks?symbol=${currentModalStock}`;
+}
+
+// Load recommendations on page load
+$(document).ready(function() {
+    getRecommendations();
+});
+</script>
+{% endblock %}
