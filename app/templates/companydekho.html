@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CompanyDekho - Stock Analysis & Research Platform</title>
+    <link rel="stylesheet" href="/static/css/companydekho.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Disclaimer Banner -->
+    <div class="disclaimer-banner">
+        <div class="container">
+            <i class="fas fa-exclamation-triangle"></i>
+            <strong>DISCLAIMER:</strong> CompanyDekho is NOT SEBI registered. This platform is for educational and learning purposes ONLY.
+            We do NOT provide investment advice or recommendations. Please consult a registered financial advisor before making any investment decisions.
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>CompanyDekho</h1>
+            </div>
+            <nav class="nav">
+                <a href="#home">Home</a>
+                <a href="#analysis">Stock Analysis</a>
+                <a href="#disclaimer">Disclaimer</a>
+                <a href="#about">About</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="container">
+            <h2>Learn About Indian Stock Market</h2>
+            <p>Research and analyze stocks for educational purposes</p>
+            <div class="search-box">
+                <input type="text" id="stockSearch" placeholder="Enter stock symbol (e.g., RELIANCE, TCS, INFY)">
+                <button onclick="searchStock()"><i class="fas fa-search"></i> Analyze</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Important Notice -->
+    <section class="notice-section">
+        <div class="container">
+            <div class="notice-box">
+                <h3><i class="fas fa-info-circle"></i> Important Notice</h3>
+                <ul>
+                    <li>✓ This platform is for EDUCATIONAL and LEARNING purposes only</li>
+                    <li>✓ We provide stock research and analysis suggestions</li>
+                    <li>✓ NO buy/sell recommendations are provided</li>
+                    <li>✓ NOT SEBI registered - not a financial advisor</li>
+                    <li>✓ All information is for reference only</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stock Analysis Section -->
+    <section class="analysis-section" id="analysis">
+        <div class="container">
+            <h2>Stock Analysis Results</h2>
+            <div id="analysisResults" class="analysis-results">
+                <div class="empty-state">
+                    <i class="fas fa-chart-bar"></i>
+                    <p>Enter a stock symbol above to view analysis</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section class="features-section">
+        <div class="container">
+            <h2>What We Offer</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <i class="fas fa-chart-line"></i>
+                    <h3>Technical Analysis</h3>
+                    <p>View technical indicators like RSI, MACD, and moving averages for learning</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-building"></i>
+                    <h3>Company Information</h3>
+                    <p>Access fundamental data including market cap, P/E ratio, and sector information</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-chart-area"></i>
+                    <h3>Price Range Analysis</h3>
+                    <p>Study historical price movements and volatility patterns</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-graduation-cap"></i>
+                    <h3>Educational Content</h3>
+                    <p>Learn about stock market concepts and analysis techniques</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Full Disclaimer Section -->
+    <section class="disclaimer-section" id="disclaimer">
+        <div class="container">
+            <h2><i class="fas fa-shield-alt"></i> Complete Disclaimer</h2>
+            <div class="disclaimer-content">
+                <h3>No Investment Advice</h3>
+                <p>CompanyDekho is an educational platform designed for learning about stock market analysis. We are <strong>NOT SEBI registered</strong> and do not provide investment advice, recommendations, or tips.</p>
+
+                <h3>Educational Purpose Only</h3>
+                <p>All information, analysis, and suggestions provided on this platform are for <strong>educational and informational purposes only</strong>. They should not be considered as financial, investment, or trading advice.</p>
+
+                <h3>No Buy/Sell Recommendations</h3>
+                <p>We do <strong>NOT provide buy, sell, or hold recommendations</strong>. Any analysis or suggestions shown are purely for learning how to analyze stocks and understand market dynamics.</p>
+
+                <h3>Consult Financial Advisors</h3>
+                <p>Before making any investment decisions, please consult with a <strong>SEBI registered financial advisor</strong> or investment professional who can provide personalized advice based on your financial situation.</p>
+
+                <h3>Risk Warning</h3>
+                <p>Stock market investments carry risks. Past performance is not indicative of future results. You may lose part or all of your invested capital.</p>
+
+                <h3>No Liability</h3>
+                <p>CompanyDekho and its creators are not liable for any losses or damages arising from the use of information provided on this platform.</p>
+
+                <h3>User Responsibility</h3>
+                <p>Users are solely responsible for their investment decisions. Please do your own research and due diligence.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about-section" id="about">
+        <div class="container">
+            <h2>About CompanyDekho</h2>
+            <p>CompanyDekho is an educational platform designed to help individuals learn about stock market analysis and research.
+            Our goal is to provide tools and information that help users understand how to analyze stocks, interpret financial data,
+            and learn about market dynamics.</p>
+            <p class="highlight">We are committed to transparency and education, which is why we clearly state that we are NOT SEBI registered
+            and do not provide investment advice.</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>CompanyDekho</h3>
+                    <p>Educational Stock Analysis Platform</p>
+                    <p class="small">NOT SEBI Registered | For Learning Only</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Important Links</h3>
+                    <ul>
+                        <li><a href="#disclaimer">Disclaimer</a></li>
+                        <li><a href="#about">About Us</a></li>
+                        <li><a href="/docs">API Documentation</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Legal</h3>
+                    <ul>
+                        <li><a href="#disclaimer">Terms of Service</a></li>
+                        <li><a href="#disclaimer">Privacy Policy</a></li>
+                        <li><a href="#disclaimer">Risk Disclosure</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 CompanyDekho. All rights reserved. | Educational Purpose Only | Not SEBI Registered</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/static/js/companydekho.js"></script>
+</body>
+</html>

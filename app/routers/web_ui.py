@@ -125,3 +125,19 @@ async def chat_page(request: Request):
         "request": request,
         "title": "AI Assistant"
     })
+
+@router.get("/companydekho", response_class=HTMLResponse)
+async def companydekho_page(request: Request):
+    """
+    Render CompanyDekho page - Educational stock analysis platform
+
+    IMPORTANT: This is an educational platform only.
+    - NOT SEBI registered
+    - NO investment advice
+    - NO buy/sell recommendations
+    - For learning purposes only
+    """
+    return templates.TemplateResponse("companydekho.html", {
+        "request": request,
+        "title": "CompanyDekho - Educational Stock Analysis"
+    })
